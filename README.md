@@ -151,6 +151,37 @@ Adapt the system for other language pairs by:
    - Includes 1-2 difficult expressions from history
    - Considers your comments for new content
 
+## 🌐 Serving with Caddy (Optional)
+
+I use [Caddy](https://caddyserver.com/) as a reverse proxy to serve the generated HTML files. This makes it easy to access your daily lessons from any device on your network (or externally with proper setup).
+
+### Example Caddyfile
+
+```caddyfile
+english.yourdomain.com {
+    root * /path/to/your/storage/english-daily/output
+    file_server browse
+}
+```
+
+### For Local Network Only
+
+```caddyfile
+:9000 {
+    root * /path/to/your/storage/english-daily/output
+    file_server browse
+}
+```
+
+This gives you:
+- **Directory browsing**: See all generated dates at `english.yourdomain.com/`
+- **Direct access**: Go to `english.yourdomain.com/2025-01-02/` for a specific day
+- **Mobile friendly**: Study on your phone during commute
+
+### With Tailscale
+
+If you're using Tailscale, you can combine it with Caddy for secure remote access without exposing ports to the internet.
+
 ## 🔧 Troubleshooting
 
 ### Workflow doesn't trigger
