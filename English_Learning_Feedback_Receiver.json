@@ -1,0 +1,206 @@
+{
+  "name": "English Learning Feedback Receiver",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "english-feedback",
+        "options": {
+          "responseData": "allEntries"
+        }
+      },
+      "id": "14015a28-d305-405b-b2d0-d4cdf9c4e958",
+      "name": "Webhook Receiver",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "english-feedback"
+    },
+    {
+      "parameters": {
+        "fileSelector": "/path/to/your/storage/english-daily/learning_log.json",
+        "options": {}
+      },
+      "id": "99de9016-b079-405c-ad2c-476bacefd944",
+      "name": "Read Master Log",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        224,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Data received from Webhook\nconst webhookData = $('Webhook Receiver').first().json.body;\nconst date = webhookData.date;\nconst difficult = webhookData.difficult || [];\nconst comment = webhookData.comment || '';\n\n// Path for date folder\nconst outputDir = `/path/to/your/storage/english-daily/output/${date}`;\n\n// === 1. Daily log for date folder ===\nconst dailyLog = {\n  date: date,\n  difficult_expressions: difficult,\n  comment: comment,\n  timestamp: new Date().toISOString()\n};\n\n// === 2. Update master log ===\nlet masterLog = { reviews: [], difficult_expressions: [], comments: [], generated_dates: [] };\n\ntry {\n  const data = $('Read Master Log').first()?.binary?.data;\n  if (data) {\n    const content = Buffer.from(data.data, 'base64').toString('utf8');\n    masterLog = JSON.parse(content);\n  }\n} catch (e) {}\n\n// Initialize arrays\nif (!masterLog.reviews) masterLog.reviews = [];\nif (!masterLog.difficult_expressions) masterLog.difficult_expressions = [];\nif (!masterLog.comments) masterLog.comments = [];\n\n// Add review\nmasterLog.reviews.push({\n  date: date,\n  difficult: difficult,\n  comment: comment,\n  timestamp: new Date().toISOString()\n});\n\n// Add difficult expressions (deduplicate, keep latest 50)\ndifficult.forEach(expr => {\n  if (!masterLog.difficult_expressions.includes(expr)) {\n    masterLog.difficult_expressions.push(expr);\n  }\n});\nif (masterLog.difficult_expressions.length > 50) {\n  masterLog.difficult_expressions = masterLog.difficult_expressions.slice(-50);\n}\n\n// Add comment (keep latest 20)\nif (comment && comment.trim()) {\n  masterLog.comments.push({\n    date: date,\n    comment: comment,\n    timestamp: new Date().toISOString()\n  });\n  if (masterLog.comments.length > 20) {\n    masterLog.comments = masterLog.comments.slice(-20);\n  }\n}\n\nreturn {\n  json: {\n    date,\n    difficult,\n    comment,\n    outputDir,\n    dailyLogPath: `${outputDir}/learning_log.json`,\n    dailyLog,\n    masterLog\n  }\n};"
+      },
+      "id": "975458db-6284-4425-8b77-b4d881409b67",
+      "name": "Prepare Logs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\n// Convert daily log to binary\nconst jsonStr = JSON.stringify(data.dailyLog, null, 2);\nconst binaryData = Buffer.from(jsonStr, 'utf8').toString('base64');\n\nreturn {\n  json: {\n    dailyLogPath: data.dailyLogPath,\n    masterLog: data.masterLog,\n    date: data.date,\n    difficult: data.difficult,\n    comment: data.comment\n  },\n  binary: {\n    data: {\n      data: binaryData,\n      mimeType: 'application/json',\n      fileName: 'learning_log.json'\n    }\n  }\n};"
+      },
+      "id": "7cc6614f-0ca6-48a1-9cd0-12903ba37297",
+      "name": "Daily Log to Binary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $json.dailyLogPath }}",
+        "options": {}
+      },
+      "id": "9e850056-8d95-45c7-951f-6a40ce99badc",
+      "name": "Save Daily Log",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\n// Convert master log to binary\nconst jsonStr = JSON.stringify(data.masterLog, null, 2);\nconst binaryData = Buffer.from(jsonStr, 'utf8').toString('base64');\n\nreturn {\n  json: {\n    date: data.date,\n    difficult: data.difficult,\n    comment: data.comment\n  },\n  binary: {\n    data: {\n      data: binaryData,\n      mimeType: 'application/json',\n      fileName: 'learning_log.json'\n    }\n  }\n};"
+      },
+      "id": "a4ac3878-f155-49f0-8181-f514ba50e9aa",
+      "name": "Master Log to Binary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1104,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "/path/to/your/storage/english-daily/learning_log.json",
+        "options": {}
+      },
+      "id": "26808bad-ae45-4057-8886-dc6469962f51",
+      "name": "Save Master Log",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1328,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $('Prepare Logs').first().json;\n\nreturn {\n  json: {\n    success: true,\n    message: 'Feedback saved successfully',\n    dailyLog: input.dailyLogPath,\n    masterLog: '/path/to/your/storage/english-daily/learning_log.json',\n    date: input.date,\n    difficultCount: input.difficult?.length || 0,\n    hasComment: !!input.comment\n  }\n};"
+      },
+      "id": "37dce1b8-5eaa-4f8c-ba52-9323c066ec38",
+      "name": "Format Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        0
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook Receiver": {
+      "main": [
+        [
+          {
+            "node": "Read Master Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Master Log": {
+      "main": [
+        [
+          {
+            "node": "Prepare Logs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Logs": {
+      "main": [
+        [
+          {
+            "node": "Daily Log to Binary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Log to Binary": {
+      "main": [
+        [
+          {
+            "node": "Save Daily Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Daily Log": {
+      "main": [
+        [
+          {
+            "node": "Master Log to Binary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Master Log to Binary": {
+      "main": [
+        [
+          {
+            "node": "Save Master Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Master Log": {
+      "main": [
+        [
+          {
+            "node": "Format Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {},
+  "tags": []
+}

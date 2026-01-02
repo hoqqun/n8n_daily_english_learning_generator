@@ -1,302 +1,186 @@
-\# 🎯 n8n Daily English Learning Generator
+# 🎓 AI-Powered Daily English Learning System for n8n
 
+An automated English learning material generator that creates personalized daily lessons with audio, tracks your progress, and adapts to your feedback.
 
+## 📋 Overview
 
-An automated n8n workflow that generates personalized English learning materials daily using Claude AI and OpenAI TTS.
-
-
-
-!\[n8n](https://img.shields.io/badge/n8n-workflow-orange)
-
-!\[Claude](https://img.shields.io/badge/Claude-AI-blueviolet)
-
-!\[OpenAI](https://img.shields.io/badge/OpenAI-TTS-green)
-
-!\[License](https://img.shields.io/badge/license-MIT-blue)
-
-
-
-\## ✨ Features
-
-
-
-\- \*\*Daily Automated Generation\*\* - Runs on schedule to create fresh learning materials every day
-
-\- \*\*AI-Powered Content\*\* - Uses Claude to generate contextually relevant phrases and dialogues
-
-\- \*\*Text-to-Speech Audio\*\* - OpenAI TTS generates native pronunciation for all content
-
-\- \*\*Interactive HTML Interface\*\* - Clean, mobile-friendly UI with tap-to-reveal answers
-
-\- \*\*Spaced Repetition Support\*\* - Tracks difficult expressions for review in future sessions
-
-\- \*\*Feedback Loop\*\* - Your comments influence the next day's material generation
-
-
-
-\## 🔄 How It Works
-
-
+This system consists of two n8n workflows that work together:
 
 ```
-
-┌─────────────┐     ┌─────────────┐     ┌─────────────┐
-
-│  Schedule   │────▶│ Read Log    │────▶│ Claude AI   │
-
-│  Trigger    │     │ (History)   │     │ (Generate)  │
-
-└─────────────┘     └─────────────┘     └─────────────┘
-
-&nbsp;                                              │
-
-&nbsp;                                              ▼
-
-┌─────────────┐     ┌─────────────┐     ┌─────────────┐
-
-│  Save HTML  │◀────│ OpenAI TTS  │◀────│ Parse JSON  │
-
-│  + Audio    │     │ (Audio)     │     │ Material    │
-
-└─────────────┘     └─────────────┘     └─────────────┘
-
-&nbsp;                                              │
-
-&nbsp;                                              ▼
-
-&nbsp;                                       ┌─────────────┐
-
-&nbsp;                                       │ Update Log  │
-
-&nbsp;                                       │ (Feedback)  │
-
-&nbsp;                                       └─────────────┘
-
+┌─────────────────────────────────────────────────────────────────┐
+│                    LEARNING FEEDBACK LOOP                        │
+│                                                                  │
+│  ┌──────────────┐    ┌──────────────┐    ┌──────────────┐       │
+│  │ 1. Generate  │───▶│ 2. User      │───▶│ 3. Feedback  │       │
+│  │   Material   │    │   Studies    │    │   Receiver   │       │
+│  └──────────────┘    └──────────────┘    └──────────────┘       │
+│         ▲                                       │                │
+│         │                                       │                │
+│         └───────────────────────────────────────┘                │
+│              Feedback influences next generation                 │
+└─────────────────────────────────────────────────────────────────┘
 ```
 
+### Workflow 1: Daily English Learning Generator
+- Runs daily (scheduled)
+- Generates personalized English phrases and dialogues using Claude AI
+- Creates audio files using OpenAI TTS
+- Produces an interactive HTML page for studying
+- Incorporates past difficult expressions and user feedback
 
+### Workflow 2: English Learning Feedback Receiver
+- Receives feedback via webhook when user submits their review
+- Tracks difficult expressions for future review
+- Stores learning comments to improve future materials
+- Maintains both daily and master logs
 
-1\. \*\*Trigger\*\* - Workflow runs daily at your configured time
+## ✨ Features
 
-2\. \*\*Load History\*\* - Reads previous difficult expressions and user comments
+- **AI-Generated Content**: Uses Claude to create contextually relevant phrases
+- **Text-to-Speech**: Native pronunciation audio for all phrases
+- **Interactive HTML**: Tap-to-reveal English translations
+- **Spaced Repetition**: Difficult expressions are automatically included in future lessons
+- **Feedback Loop**: Your comments shape future material generation
+- **Customizable**: Easily adapt the prompt for your learning goals
 
-3\. \*\*Generate Content\*\* - Claude creates personalized phrases and dialogues
-
-4\. \*\*Create Audio\*\* - OpenAI TTS generates MP3 files for each sentence
-
-5\. \*\*Build Interface\*\* - Generates an interactive HTML page
-
-6\. \*\*Save Feedback\*\* - Updates the learning log for continuous improvement
-
-
-
-\## 📋 Prerequisites
-
-
-
-\- \[n8n](https://n8n.io/) (self-hosted or cloud)
-
-\- \[Anthropic API key](https://console.anthropic.com/) (for Claude)
-
-\- \[OpenAI API key](https://platform.openai.com/) (for TTS)
-
-\- File system access (for saving generated materials)
-
-
-
-\## 🚀 Setup
-
-
-
-\### 1. Import the Workflow
-
-
-
-1\. Download `daily-english-learning-workflow.json`
-
-2\. In n8n, go to \*\*Workflows\*\* → \*\*Import from File\*\*
-
-3\. Select the downloaded JSON file
-
-
-
-\### 2. Configure Credentials
-
-
-
-\*\*Anthropic (Claude):\*\*
-
-1\. Go to \*\*Credentials\*\* → \*\*Add Credential\*\* → \*\*Anthropic\*\*
-
-2\. Enter your Anthropic API key
-
-3\. Update the "Anthropic Chat Model" node to use this credential
-
-
-
-\*\*OpenAI (TTS):\*\*
-
-1\. Go to \*\*Credentials\*\* → \*\*Add Credential\*\* → \*\*HTTP Bearer Auth\*\*
-
-2\. Enter your OpenAI API key as the Bearer token
-
-3\. Update the "OpenAI TTS" node to use this credential
-
-
-
-\### 3. Configure File Paths
-
-
-
-Update these paths in the workflow to match your setup:
-
-
-
-| Node | Parameter | Description |
-
-|------|-----------|-------------|
-
-| Read Study Log | `fileSelector` | Path to `learning\_log.json` |
-
-| Parse Material | `outputDir` | Output directory for generated files |
-
-| Save Updated Log | `fileName` | Path to save updated log |
-
-
-
-Example paths:
+## 📁 File Structure
 
 ```
-
-/data/english-learning/learning\_log.json
-
-/data/english-learning/output/
-
+/your/storage/path/english-daily/
+├── learning_log.json          # Master log (all feedback history)
+└── output/
+    └── YYYY-MM-DD/
+        ├── index.html         # Daily learning page
+        ├── learning_log.json  # Daily feedback
+        └── audio/
+            ├── sentence_01.mp3
+            ├── sentence_02.mp3
+            └── dialogue.mp3
 ```
 
+## 🚀 Setup Instructions
+
+### Prerequisites
+- n8n instance (self-hosted or cloud)
+- Anthropic API key (for Claude)
+- OpenAI API key (for TTS)
+- File storage accessible by n8n
+
+### Step 1: Import Workflows
+1. In n8n, go to **Workflows** → **Import from File**
+2. Import `Daily_English_Learning_Generator.json`
+3. Import `English_Learning_Feedback_Receiver.json`
+
+### Step 2: Configure Credentials
+1. **Anthropic API**: Create credential with your API key
+2. **OpenAI Bearer Auth**: Create HTTP Bearer Auth credential with your OpenAI API key
+
+### Step 3: Update File Paths
+Replace all occurrences of `/path/to/your/storage/` with your actual path:
+- In **Daily English Learning Generator**:
+  - `Read Study Log` node
+  - `Parse Material` node (outputDir)
+- In **English Learning Feedback Receiver**:
+  - `Read Master Log` node
+  - `Prepare Logs` node
+  - `Save Master Log` node
+  - `Format Response` node
+
+### Step 4: Update Webhook URL
+In the **Daily English Learning Generator** → **Create HTML** node:
+- Find the `fetch()` call in the JavaScript
+- Update `http://YOUR_N8N_HOST:5678/webhook/english-feedback` with your n8n URL
+
+### Step 5: Customize the Prompt
+In the **AI Agent** node, customize:
+- `[YOUR_NAME]` - Your name
+- Learner profile details (occupation, English level, learning goals)
+- Any specific topics or situations you want to focus on
+
+### Step 6: Configure Schedule
+In the **Daily Schedule Trigger** node:
+- Set your preferred time for daily generation
+- Default is every 24 hours
+
+### Step 7: Activate Workflows
+1. Activate **English Learning Feedback Receiver** first
+2. Activate **Daily English Learning Generator**
+
+## 🎯 Customization Ideas
+
+### Change Learning Focus
+Modify the AI Agent prompt for different scenarios:
+- Job interviews
+- Technical presentations
+- Casual conversation
+- Customer service
+- Travel situations
+
+### Adjust Difficulty
+- Change the English level description in the prompt
+- Add/remove example patterns
+- Adjust the number of sentences generated
+
+### Different Languages
+Adapt the system for other language pairs by:
+- Modifying the prompt language
+- Changing the TTS voice settings
+- Updating the HTML labels
+
+## 📊 How It Works
+
+1. **Daily Generation** (Morning):
+   - Reads previous feedback from `learning_log.json`
+   - Claude generates new phrases based on your profile + past difficulties
+   - OpenAI creates MP3 audio files
+   - HTML page is generated with interactive features
+
+2. **Study Session** (Anytime):
+   - Open the generated HTML page
+   - Practice translating Japanese → English
+   - Listen to native pronunciation
+   - Check difficult expressions
+
+3. **Feedback Submission**:
+   - Select expressions you found difficult
+   - Add comments/requests for future lessons
+   - Submit → Webhook triggers Feedback Receiver
+
+4. **Next Day**:
+   - Generator reads your feedback
+   - Includes 1-2 difficult expressions from history
+   - Considers your comments for new content
+
+## 🔧 Troubleshooting
+
+### Workflow doesn't trigger
+- Check if the workflow is activated
+- Verify the schedule trigger settings
+- Check n8n execution logs
+
+### Audio files not generated
+- Verify OpenAI API key is correct
+- Check API quota/billing
+- Look for errors in the OpenAI TTS node
 
+### Feedback not saving
+- Ensure Feedback Receiver workflow is active
+- Check webhook URL is correct
+- Verify file write permissions
 
-\### 4. Customize the Prompt (Optional)
+### Files not found
+- Confirm paths exist and are accessible
+- Check n8n has write permissions
+- Create the base directory structure manually if needed
 
+## 📝 License
 
+Feel free to use and modify this system for your personal learning!
 
-Edit the "AI Agent" node to customize:
+## 🤝 Contributing
 
-\- Your profession/industry for relevant vocabulary
-
-\- Target scenarios (conferences, meetings, etc.)
-
-\- Preferred difficulty level
-
-
-
-\### 5. Set Your Schedule
-
-
-
-Edit the "Daily Schedule" node to set when materials are generated.
-
-
-
-\### 6. Activate \& Run
-
-
-
-1\. Click \*\*Save\*\*
-
-2\. Toggle the workflow to \*\*Active\*\*
-
-3\. Or click \*\*Execute Workflow\*\* to test immediately
-
-
-
-\## 📁 Output Structure
-
-
-
-```
-
-output/
-
-└── 2025-01-02/
-
-&nbsp;   ├── index.html          # Interactive learning page
-
-&nbsp;   └── audio/
-
-&nbsp;       ├── sentence\_01.mp3 # Individual phrase audio
-
-&nbsp;       ├── sentence\_02.mp3
-
-&nbsp;       ├── sentence\_03.mp3
-
-&nbsp;       └── dialogue.mp3    # Full dialogue audio
-
-```
-
-
-
-\## 🎨 Customization
-
-
-
-\### Change the AI Model
-
-
-
-In the "Anthropic Chat Model" node, you can switch between:
-
-\- `claude-sonnet-4-20250514` (recommended, cost-effective)
-
-\- `claude-opus-4-5-20251101` (highest quality)
-
-
-
-\### Change the TTS Voice
-
-
-
-In the "OpenAI TTS" node, modify the `voice` parameter:
-
-\- `alloy` (default, neutral)
-
-\- `echo` (male)
-
-\- `fable` (British)
-
-\- `onyx` (deep male)
-
-\- `nova` (female)
-
-\- `shimmer` (soft female)
-
-
-
-\### Add Webhook Feedback
-
-
-
-Uncomment the webhook section in the generated HTML to send feedback back to n8n for a complete learning loop.
-
-
-
-\## 📄 License
-
-
-
-MIT License - feel free to use, modify, and distribute.
-
-
+Found a bug or have an improvement? Feel free to share!
 
 ---
 
-
-
-\*\*Built with:\*\*
-
-\- \[n8n](https://n8n.io/) - Workflow automation
-
-\- \[Claude](https://www.anthropic.com/claude) - AI content generation
-
-\- \[OpenAI TTS](https://platform.openai.com/docs/guides/text-to-speech) - Text-to-speech
-
+*Built with n8n, Claude AI, and OpenAI TTS*
